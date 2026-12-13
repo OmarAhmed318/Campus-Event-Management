@@ -30,6 +30,6 @@ public class ParticipantsNotifier implements EventObserver {
             case FULL:       return title + " is now full.";
             case CLOSED:     return "Registration for " + title + " is now closed.";
             default:         return title + " was updated.";
+        }
     }
-}
 }
