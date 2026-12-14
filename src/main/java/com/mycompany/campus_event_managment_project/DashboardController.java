@@ -13,8 +13,6 @@ import java.time.LocalDate;
 public class DashboardController {
     private DashboardView view;
     private EventManagementFacade model;
-    private CommandInvoker invoker;
-    private int choice;
 
     public DashboardController(EventManagementFacade model, DashboardView view) {
         if (model == null || view == null) throw new IllegalArgumentException("model and view are required");
