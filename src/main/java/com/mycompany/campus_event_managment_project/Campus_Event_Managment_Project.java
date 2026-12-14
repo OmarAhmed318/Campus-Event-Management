@@ -49,6 +49,24 @@ public class Campus_Event_Managment_Project {
         for (String entry : audit.getEntries()) System.out.println(entry);
 
         System.out.println("\nSeats left: " + workshop.getAvailableSeats());
+        
+        System.out.println("\n--- Strategy: staff priority");
+        Event seminar = new Event("E2", "AI Seminar", 1, LocalDate.of(2026, 12, 22), true);
+        seminar.setPolicy(new StaffPriorityPolicy());
+        seminar.registerObserver(notifier);
+        seminar.registerObserver(audit);
+
+        Participant mona = new Student("S3", "Mona", "mona@uni.edu");
+        Participant karim = new Student("S4", "Karim", "karim@uni.edu");
+        Participant hany = new Staff("T2", "Dr. Hany", "hany@uni.edu");
+
+        seminar.register(mona);    // takes the only seat
+        seminar.register(karim);   // waiting list, 1st
+        seminar.register(hany);    // waiting list, 2nd
+        seminar.cancel(mona);      // Dr. Hany promoted ahead of Karim
+        
+        
+        
 }
     
 }

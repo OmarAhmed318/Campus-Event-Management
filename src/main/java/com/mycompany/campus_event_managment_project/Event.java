@@ -17,13 +17,12 @@ public class Event implements Subject {
     private List<EventObserver> observers = new ArrayList<>();
     private List<Registration> registrations = new ArrayList<>();
     private List<Participant> waitlist = new ArrayList<>();
-    
+    private RegistrationPolicy policy = new FirstComeFirstServedPolicy();
     private String id;
     private String title;
     private int capacity;
     private LocalDate date;
     private boolean waitingListAvailable;
-    
     private boolean closed;  //temporary
 
     public Event(String id, String title, int capacity, LocalDate date, boolean waitingListAvailable) {
@@ -62,6 +61,7 @@ public class Event implements Subject {
             }
         }
     }
+    
     public boolean isRegistered(Participant p) {
     for (Registration r : registrations)
         if (r.getParticipant().equals(p)) return true;
@@ -69,9 +69,6 @@ public class Event implements Subject {
 }
 
     public int getAvailableSeats() { return capacity - registrations.size(); }
-    
-    
-    
     
     public void register(Participant p) {
         
@@ -107,26 +104,23 @@ public class Event implements Subject {
 
     private void promoteFromWaitlist() {
         if (waitlist.isEmpty() || getAvailableSeats() <= 0) return;
-        Participant next = waitlist.remove(0);      // first come first served; Strategy replaces this later
+        
+        Participant next = policy.selectNext(waitlist);
+        waitlist.remove(next);      
         registrations.add(new Registration(next, LocalDate.now()));
         notifyObservers(ChangeType.PROMOTED, next);
+        
         if (getAvailableSeats() == 0) notifyObservers(ChangeType.FULL, null);
     }
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+ 
     public String getId() { return id; }
+    
     public String getTitle() { return title; }
+    
     public LocalDate getDate() { return date; }
+    
     public int getCapacity() { return capacity; }
+    
     public boolean isWaitingListAvailable() { return waitingListAvailable; }
 
     public String getStatus() {
@@ -147,4 +141,14 @@ public class Event implements Subject {
         return String.format("%s | %s | %s | %d/%d seats | waitlist %d | %s",
                 id, title, date, registrations.size(), capacity, waitlist.size(), getStatus());
     }
+    
+    
+    //For setting and getting the policies 
+    public void setPolicy(RegistrationPolicy policy) {
+        if (policy == null) throw new IllegalArgumentException("policy must not be null");
+        this.policy = policy;
+    }
+
+    public RegistrationPolicy getPolicy() { return policy; }
+
 }
