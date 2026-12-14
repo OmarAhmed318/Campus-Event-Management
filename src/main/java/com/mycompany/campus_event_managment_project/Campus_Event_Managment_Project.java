@@ -45,9 +45,6 @@ public class Campus_Event_Managment_Project {
             System.out.println("Rejected: " + ex.getMessage());
         }
 
-        System.out.println("\n--- Audit log");
-        for (String entry : audit.getEntries()) System.out.println(entry);
-
         System.out.println("\nSeats left: " + workshop.getAvailableSeats());
         
         System.out.println("\n--- Strategy: staff priority");
@@ -64,6 +61,9 @@ public class Campus_Event_Managment_Project {
         seminar.register(karim);   // waiting list, 1st
         seminar.register(hany);    // waiting list, 2nd
         seminar.cancel(mona);      // Dr. Hany promoted ahead of Karim
+
+        System.out.println("\n--- Audit log");
+        for (String entry : audit.getEntries()) System.out.println(entry);
         
         
         
