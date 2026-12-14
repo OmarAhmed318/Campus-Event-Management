@@ -97,6 +97,24 @@ public class Campus_Event_Managment_Project {
             System.out.println("Rejected: " + ex.getMessage());
         }
 
+        System.out.println("\n--- Facade: one entry point, ids only");
+        EventManagementFacade facade = new EventManagementFacade();
+        facade.addParticipant(new Student("S10", "Laila", "laila@uni.edu"));
+        facade.addParticipant(new Staff("T10", "Dr. Adel", "adel@uni.edu"));
+        facade.createEvent("E5", "Hackathon", 1, LocalDate.of(2026, 12, 26), true, new StaffPriorityPolicy());
+
+        facade.register("E5", "S10");
+        facade.register("E5", "T10");          // waiting list
+        facade.cancel("E5", "S10");            // Dr. Adel promoted
+        facade.undoLast();                     // Laila re-registers, goes to the waiting list
+        try {
+            facade.register("E9", "S10");      // unknown event
+        } catch (IllegalArgumentException ex) {
+            System.out.println("Rejected: " + ex.getMessage());
+        }
+        for (Event e : facade.listEvents()) System.out.println(e.getId() + " | " + e.getTitle() + " | " + e.getStatus() + " | seats left " + e.getAvailableSeats());
+        for (String entry : facade.getAuditLog()) System.out.println("  " + entry);
+        
         System.out.println("\n--- Audit log");
         for (String entry : audit.getEntries()) System.out.println(entry);
         
