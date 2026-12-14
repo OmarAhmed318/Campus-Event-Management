@@ -23,7 +23,6 @@ public class Event implements Subject {
     private int capacity;
     private LocalDate date;
     private boolean waitingListAvailable;
-    private boolean closed;  //temporary
     private EventState state = new OpenState();
 
     public Event(String id, String title, int capacity, LocalDate date, boolean waitingListAvailable) {

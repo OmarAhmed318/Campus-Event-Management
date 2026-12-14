@@ -73,8 +73,34 @@ public class Campus_Event_Managment_Project {
         System.out.println("E3 status: " + lab.getStatus());
         try { lab.register(karim); } catch (RegistrationException ex) { System.out.println("Rejected: " + ex.getMessage()); }
         
+        
+        System.out.println("\n--- Command: actions with undo");
+        Event talk = new Event("E4", "Career Talk", 2, LocalDate.of(2026, 12, 24), true);
+        talk.registerObserver(notifier);
+        talk.registerObserver(audit);
+
+        CommandInvoker invoker = new CommandInvoker();
+        invoker.run(new RegisterCommand(talk, mona));
+        invoker.run(new RegisterCommand(talk, karim));
+        System.out.println("E4 status: " + talk.getStatus() + ", seats left: " + talk.getAvailableSeats());
+
+        invoker.undoLast();   // Karim's registration is undone
+        System.out.println("E4 status: " + talk.getStatus() + ", seats left: " + talk.getAvailableSeats());
+
+        invoker.run(new CancelCommand(talk, mona));
+        invoker.undoLast();   // Mona is back
+        System.out.println("E4 status: " + talk.getStatus() + ", seats left: " + talk.getAvailableSeats());
+
+        try {
+            invoker.run(new CancelCommand(talk, karim));   // invalid, not recorded in history
+        } catch (RegistrationException ex) {
+            System.out.println("Rejected: " + ex.getMessage());
+        }
+
         System.out.println("\n--- Audit log");
         for (String entry : audit.getEntries()) System.out.println(entry);
+        
+        
         
         
         
