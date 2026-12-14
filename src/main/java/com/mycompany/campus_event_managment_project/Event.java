@@ -24,6 +24,7 @@ public class Event implements Subject {
     private LocalDate date;
     private boolean waitingListAvailable;
     private boolean closed;  //temporary
+    private EventState state = new OpenState();
 
     public Event(String id, String title, int capacity, LocalDate date, boolean waitingListAvailable) {
         if (id == null || id.isBlank()) throw new IllegalArgumentException("id must not be empty");
@@ -63,54 +64,27 @@ public class Event implements Subject {
     }
     
     public boolean isRegistered(Participant p) {
-    for (Registration r : registrations)
-        if (r.getParticipant().equals(p)) return true;
-    return false;
-}
+        for (Registration r : registrations)
+            if (r.getParticipant().equals(p)) return true;
+        return false;
+    }
 
     public int getAvailableSeats() { return capacity - registrations.size(); }
     
     public void register(Participant p) {
-        
         if (p == null) throw new IllegalArgumentException("participant must not be null");
-        
-        if (isRegistered(p) || waitlist.contains(p))
-            throw new DuplicateRegistrationException(p.getName() + " is already signed up for " + id + ".");
-
-        if (getAvailableSeats() > 0) {
-            registrations.add(new Registration(p, LocalDate.now()));
-            notifyObservers(ChangeType.REGISTERED, p);
-            if (getAvailableSeats() == 0) notifyObservers(ChangeType.FULL, null);
-        } else if (waitingListAvailable) {
-            waitlist.add(p);
-            notifyObservers(ChangeType.WAITLISTED, p);
-        } else {
-            throw new EventFullException("Event " + id + " is full and has no waiting list.");
-        }
+        state.register(this,p);
     }
 
     public void cancel(Participant p) {
         if (p == null) throw new IllegalArgumentException("participant must not be null");
-        if (isRegistered(p)) {
-            registrations.removeIf(r -> r.getParticipant().equals(p));
-            notifyObservers(ChangeType.CANCELLED, p);
-            promoteFromWaitlist();
-        } else if (waitlist.remove(p)) {
-            notifyObservers(ChangeType.CANCELLED, p);
-        } else {
-            throw new InvalidCancellationException(p.getName() + " is not signed up for " + id + ".");
-        }
+        state.cancel(this, p);
     }
-
-    private void promoteFromWaitlist() {
-        if (waitlist.isEmpty() || getAvailableSeats() <= 0) return;
-        
-        Participant next = policy.selectNext(waitlist);
-        waitlist.remove(next);      
-        registrations.add(new Registration(next, LocalDate.now()));
-        notifyObservers(ChangeType.PROMOTED, next);
-        
-        if (getAvailableSeats() == 0) notifyObservers(ChangeType.FULL, null);
+    
+    public void close() {
+        if (state instanceof ClosedState) throw new IllegalStateException("Event " + id + " is already closed.");
+        state = new ClosedState();
+        notifyObservers(ChangeType.CLOSED, null);
     }
  
     public String getId() { return id; }
@@ -122,12 +96,7 @@ public class Event implements Subject {
     public int getCapacity() { return capacity; }
     
     public boolean isWaitingListAvailable() { return waitingListAvailable; }
-
-    public String getStatus() {
-        if (closed) return "CLOSED";
-        return getAvailableSeats() == 0 ? "FULL" : "OPEN";
-    }
-
+    
     public List<Participant> getRegisteredParticipants() {
         List<Participant> result = new ArrayList<>();
         for (Registration r : registrations) result.add(r.getParticipant());
@@ -135,20 +104,43 @@ public class Event implements Subject {
     }
 
     public List<Participant> getWaitlist() { return Collections.unmodifiableList(waitlist); }
-    
-    @Override
-    public String toString() {
-        return String.format("%s | %s | %s | %d/%d seats | waitlist %d | %s",
-                id, title, date, registrations.size(), capacity, waitlist.size(), getStatus());
+
+    public String getStatus() {
+        return state.getName();
     }
     
+    public RegistrationPolicy getPolicy() { return policy; }
     
     //For setting and getting the policies 
     public void setPolicy(RegistrationPolicy policy) {
         if (policy == null) throw new IllegalArgumentException("policy must not be null");
         this.policy = policy;
     }
+    
+    void setState(EventState s) { this.state = s; }
+    
+    void promoteFromWaitlist() {
+        if (waitlist.isEmpty() || getAvailableSeats() <= 0) return;
+        
+        Participant next = policy.selectNext(waitlist);
+        waitlist.remove(next);      
+        registrations.add(new Registration(next, LocalDate.now()));
+        notifyObservers(ChangeType.PROMOTED, next);
+    }
 
-    public RegistrationPolicy getPolicy() { return policy; }
+    void checkNotDuplicate(Participant p) {
+        if (isRegistered(p) || waitlist.contains(p))
+            throw new DuplicateRegistrationException(p.getName() + " is already signed up for " + id + ".");
+    }
 
+    void addRegistration(Participant p)    { registrations.add(new Registration(p, LocalDate.now())); }
+    void removeRegistration(Participant p) { registrations.removeIf(r -> r.getParticipant().equals(p)); }
+    void addToWaitlist(Participant p)      { waitlist.add(p); }
+    boolean removeFromWaitlist(Participant p) { return waitlist.remove(p); }
+
+    @Override
+    public String toString() {
+        return String.format("%s | %s | %s | %d/%d seats | waitlist %d | %s",
+                id, title, date, registrations.size(), capacity, waitlist.size(), getStatus());
+    }
 }

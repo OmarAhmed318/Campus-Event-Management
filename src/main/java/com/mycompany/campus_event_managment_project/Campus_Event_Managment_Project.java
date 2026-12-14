@@ -62,6 +62,17 @@ public class Campus_Event_Managment_Project {
         seminar.register(hany);    // waiting list, 2nd
         seminar.cancel(mona);      // Dr. Hany promoted ahead of Karim
 
+        System.out.println("\n--- State: full event with no waiting list, then closed");
+        Event lab = new Event("E3", "Robotics Lab", 1, LocalDate.of(2026, 12, 23), false);
+        lab.registerObserver(notifier);
+        lab.registerObserver(audit);
+        lab.register(ali);
+        try { lab.register(sara); } catch (RegistrationException ex) { System.out.println("Rejected: " + ex.getMessage()); }
+
+        lab.close();
+        System.out.println("E3 status: " + lab.getStatus());
+        try { lab.register(karim); } catch (RegistrationException ex) { System.out.println("Rejected: " + ex.getMessage()); }
+        
         System.out.println("\n--- Audit log");
         for (String entry : audit.getEntries()) System.out.println(entry);
         
