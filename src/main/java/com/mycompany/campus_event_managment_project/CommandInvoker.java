@@ -26,7 +26,6 @@ public class CommandInvoker {
         Command last = history.peek();
         last.undo();          // if undo fails, the command stays in history
         history.pop();
-        System.out.println("Undone: " + last.getDescription());
     }
 
     public boolean canUndo() { return !history.isEmpty(); }

@@ -14,114 +14,49 @@ import java.util.Collections;
 public class Campus_Event_Managment_Project {
 
     public static void main(String[] args) {
-      Event workshop = new Event("E1", "Java Workshop", 2,LocalDate.of(2026, 12, 20),  true);
+        DashboardController app = new DashboardController(new EventManagementFacade(), new DashboardView());
 
-        ParticipantsNotifier notifier = new ParticipantsNotifier();
-        AuditLogger audit = new AuditLogger();
-        workshop.registerObserver(notifier);
-        workshop.registerObserver(audit);
+        app.section("Setup");
+        app.addParticipant(new Student("S1", "Ali", "ali@uni.edu"));
+        app.addParticipant(new Student("S2", "Sara", "sara@uni.edu"));
+        app.addParticipant(new Student("S3", "Karim", "karim@uni.edu"));
+        app.addParticipant(new Staff("T1", "Dr. Hany", "hany@uni.edu"));
+        app.createEvent("E1", "Java Workshop", 2, LocalDate.of(2026, 12, 20), true, new FirstComeFirstServedPolicy());
+        app.createEvent("E2", "AI Seminar", 1, LocalDate.of(2026, 12, 22), true, new StaffPriorityPolicy());
+        app.createEvent("E3", "Robotics Lab", 1, LocalDate.of(2026, 12, 23), false, null);
+        app.showEvents();
 
-        Participant ali  = new Student("S1", "Ali",  "ali@uni.edu");
-        Participant sara = new Student("S2", "Sara", "sara@uni.edu");
-        Participant omar = new Staff("T1", "Dr. Omar", "omar@uni.edu");
+        app.section("Fill E1 and use the waiting list (Observer + State)");
+        app.register("E1", "S1");
+        app.register("E1", "S2");
+        app.register("E1", "S3");
+        app.section("Cancel, first come first served promotion (Strategy 1)");
+        app.cancel("E1", "S1");
 
-        System.out.println("--- Register 3 people for 2 seats");
-        workshop.register(ali);
-        workshop.register(sara);   // last seat -> FULL
-        workshop.register(omar);   // goes to waiting list
+        app.section("Staff priority promotion (Strategy 2)");
+        app.register("E2", "S1");
+        app.register("E2", "S3");
+        app.register("E2", "T1");
+        app.cancel("E2", "S1");
 
-        System.out.println("\n--- Ali cancels, waiting list moves up");
-        workshop.cancel(ali);      // Dr. Omar promoted
+        app.section("Invalid operations");
+        app.register("E1", "S2");     // duplicate
+        app.cancel("E1", "S1");       // not signed up
+        app.register("E3", "S1");
+        app.register("E3", "S2");     // full, no waiting list
+        app.register("E9", "S1");     // unknown event
 
-        System.out.println("\n--- Invalid operations");
-        try {
-            workshop.register(sara);
-        } catch (RegistrationException ex) {
-            System.out.println("Rejected: " + ex.getMessage());
-        }
-        try {
-            workshop.cancel(ali);
-        } catch (RegistrationException ex) {
-            System.out.println("Rejected: " + ex.getMessage());
-        }
+        app.section("Undo (Command)");
+        app.register("E3", "T1");     // rejected, not added to history
+        app.cancel("E1", "S3");
+        app.undo();                   // Karim back
 
-        System.out.println("\nSeats left: " + workshop.getAvailableSeats());
-        
-        System.out.println("\n--- Strategy: staff priority");
-        Event seminar = new Event("E2", "AI Seminar", 1, LocalDate.of(2026, 12, 22), true);
-        seminar.setPolicy(new StaffPriorityPolicy());
-        seminar.registerObserver(notifier);
-        seminar.registerObserver(audit);
+        app.section("Close event (State)");
+        app.closeEvent("E3");
+        app.register("E3", "S3");
 
-        Participant mona = new Student("S3", "Mona", "mona@uni.edu");
-        Participant karim = new Student("S4", "Karim", "karim@uni.edu");
-        Participant hany = new Staff("T2", "Dr. Hany", "hany@uni.edu");
-
-        seminar.register(mona);    // takes the only seat
-        seminar.register(karim);   // waiting list, 1st
-        seminar.register(hany);    // waiting list, 2nd
-        seminar.cancel(mona);      // Dr. Hany promoted ahead of Karim
-
-        System.out.println("\n--- State: full event with no waiting list, then closed");
-        Event lab = new Event("E3", "Robotics Lab", 1, LocalDate.of(2026, 12, 23), false);
-        lab.registerObserver(notifier);
-        lab.registerObserver(audit);
-        lab.register(ali);
-        try { lab.register(sara); } catch (RegistrationException ex) { System.out.println("Rejected: " + ex.getMessage()); }
-
-        lab.close();
-        System.out.println("E3 status: " + lab.getStatus());
-        try { lab.register(karim); } catch (RegistrationException ex) { System.out.println("Rejected: " + ex.getMessage()); }
-        
-        
-        System.out.println("\n--- Command: actions with undo");
-        Event talk = new Event("E4", "Career Talk", 2, LocalDate.of(2026, 12, 24), true);
-        talk.registerObserver(notifier);
-        talk.registerObserver(audit);
-
-        CommandInvoker invoker = new CommandInvoker();
-        invoker.run(new RegisterCommand(talk, mona));
-        invoker.run(new RegisterCommand(talk, karim));
-        System.out.println("E4 status: " + talk.getStatus() + ", seats left: " + talk.getAvailableSeats());
-
-        invoker.undoLast();   // Karim's registration is undone
-        System.out.println("E4 status: " + talk.getStatus() + ", seats left: " + talk.getAvailableSeats());
-
-        invoker.run(new CancelCommand(talk, mona));
-        invoker.undoLast();   // Mona is back
-        System.out.println("E4 status: " + talk.getStatus() + ", seats left: " + talk.getAvailableSeats());
-
-        try {
-            invoker.run(new CancelCommand(talk, karim));   // invalid, not recorded in history
-        } catch (RegistrationException ex) {
-            System.out.println("Rejected: " + ex.getMessage());
-        }
-
-        System.out.println("\n--- Facade: one entry point, ids only");
-        EventManagementFacade facade = new EventManagementFacade();
-        facade.addParticipant(new Student("S10", "Laila", "laila@uni.edu"));
-        facade.addParticipant(new Staff("T10", "Dr. Adel", "adel@uni.edu"));
-        facade.createEvent("E5", "Hackathon", 1, LocalDate.of(2026, 12, 26), true, new StaffPriorityPolicy());
-
-        facade.register("E5", "S10");
-        facade.register("E5", "T10");          // waiting list
-        facade.cancel("E5", "S10");            // Dr. Adel promoted
-        facade.undoLast();                     // Laila re-registers, goes to the waiting list
-        try {
-            facade.register("E9", "S10");      // unknown event
-        } catch (IllegalArgumentException ex) {
-            System.out.println("Rejected: " + ex.getMessage());
-        }
-        for (Event e : facade.listEvents()) System.out.println(e.getId() + " | " + e.getTitle() + " | " + e.getStatus() + " | seats left " + e.getAvailableSeats());
-        for (String entry : facade.getAuditLog()) System.out.println("  " + entry);
-        
-        System.out.println("\n--- Audit log");
-        for (String entry : audit.getEntries()) System.out.println(entry);
-        
-        
-        
-        
-        
-}
+        app.showEvents();
+        app.showAuditLog();
+    }
     
 }

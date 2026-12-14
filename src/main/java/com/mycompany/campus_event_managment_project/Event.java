@@ -67,8 +67,6 @@ public class Event implements Subject {
             if (r.getParticipant().equals(p)) return true;
         return false;
     }
-
-    public int getAvailableSeats() { return capacity - registrations.size(); }
     
     public void register(Participant p) {
         if (p == null) throw new IllegalArgumentException("participant must not be null");
@@ -94,6 +92,10 @@ public class Event implements Subject {
     
     public int getCapacity() { return capacity; }
     
+    public int getAvailableSeats() { return capacity - registrations.size(); }
+    
+    public List<Participant> getWaitlist() { return Collections.unmodifiableList(waitlist); }
+    
     public boolean isWaitingListAvailable() { return waitingListAvailable; }
     
     public List<Participant> getRegisteredParticipants() {
@@ -101,8 +103,6 @@ public class Event implements Subject {
         for (Registration r : registrations) result.add(r.getParticipant());
         return Collections.unmodifiableList(result);
     }
-
-    public List<Participant> getWaitlist() { return Collections.unmodifiableList(waitlist); }
 
     public String getStatus() {
         return state.getName();
