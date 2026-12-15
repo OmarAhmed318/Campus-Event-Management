@@ -5,8 +5,6 @@ Assigned scenario: **Scenario B, Campus Event Management**
 
 ## Team
 
-Team ID: **[TEAM ID]**
-
 | Name | Student ID |
 |------|------------|
 | Omar Ahmed Hassan | 2300206 |
